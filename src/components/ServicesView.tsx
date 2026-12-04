@@ -1,161 +1,112 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import Link from 'next/link';
+import { useState, type CSSProperties } from 'react';
 import { serviceGroups } from '@/data/services';
 import { useLanguage } from '@/i18n/LanguageProvider';
-import { useAvailableSpace } from '@/hooks/useAvailableSpace';
+import { Scene3DView } from './services/Scene3DView';
 import styles from './ServicesView.module.css';
 
-/** Below this much free height the expanded panel scrolls with the page instead. */
-const FIT_THRESHOLD = 620;
-/** Narrower than this the panel is one column, where a fixed height would
-    squeeze the text to nothing and leave only the image on screen. */
-const FIT_MIN_WIDTH = 900;
-
+/**
+ * Three groups as tabs, the first one open. Each service is a row: text on one
+ * side, a live 3D scene (or a still) on the other, sides alternating.
+ */
 export function ServicesView() {
   const { t, pick } = useLanguage();
-  const section = useRef<HTMLElement>(null);
-  const space = useAvailableSpace(section);
-  const [openKey, setOpenKey] = useState<string | null>(null);
-  const [subKey, setSubKey] = useState<string | null>(null);
-
-  const openGroup = serviceGroups.find((group) => group.key === openKey) ?? null;
-  const activeSub = openGroup
-    ? (openGroup.subs.find((sub) => sub.key === subKey) ?? openGroup.subs[0])
-    : null;
-
-  const open = (key: string) => {
-    const group = serviceGroups.find((item) => item.key === key);
-    if (!group) return;
-    setOpenKey(group.key);
-    setSubKey(group.subs[0].key);
-  };
-
-  const fitsViewport = space.width >= FIT_MIN_WIDTH && space.height >= FIT_THRESHOLD;
-  const expandedHeight = fitsViewport ? `${space.height}px` : 'auto';
+  const [openKey, setOpenKey] = useState(serviceGroups[0].key);
+  const group = serviceGroups.find((item) => item.key === openKey) ?? serviceGroups[0];
+  const accent = { '--c': group.color, '--t': group.text } as CSSProperties;
 
   return (
-    <section ref={section} className={styles.section}>
+    <section className={styles.section}>
       <div className={styles.inner}>
         <h1 className="gg-sr-only">{t('h1.services')}</h1>
-        {!openGroup && (
-          <div className={styles.cards}>
-            {serviceGroups.map((group) => (
+
+        <div className={styles.tabs} role="tablist">
+          {serviceGroups.map((item) => {
+            const on = item.key === group.key;
+            return (
               <button
-                key={group.key}
+                key={item.key}
                 type="button"
-                data-reveal
-                onClick={() => open(group.key)}
-                className={styles.card}
+                role="tab"
+                aria-selected={on}
+                aria-controls="services-panel"
+                className={`${styles.tab} ${on ? styles.tabOn : ''}`}
+                style={{ '--c': item.color, '--on': item.onColor ?? '#fff' } as CSSProperties}
+                onClick={() => setOpenKey(item.key)}
               >
-                <span className={styles.cardMedia}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={group.cardImg}
-                    alt={pick(group.cardTitle, group.cardTitleEn)}
-                    className={styles.cardImage}
-                  />
-                  <span className={styles.cardScrim} style={{ background: group.scrim }} />
-                </span>
-                <span className={styles.cardBody}>
-                  <span className={styles.cardTitle}>{pick(group.cardTitle, group.cardTitleEn)}</span>
-                  <span className={styles.cardDesc}>{pick(group.cardDesc, group.cardDescEn)}</span>
-                  <span className={styles.chips}>
-                    {group.chips.map((chip) => (
-                      <span
-                        key={chip.label}
-                        className={styles.chip}
-                        style={{ background: chip.background, color: chip.color }}
-                      >
-                        {chip.label}
-                      </span>
-                    ))}
-                  </span>
-                </span>
+                <span className={styles.tabNum}>{item.n}</span>
+                {pick(item.title, item.titleEn)}
               </button>
-            ))}
+            );
+          })}
+        </div>
+
+        <div id="services-panel" role="tabpanel" style={accent}>
+          <div className={styles.intro}>
+            <p className={styles.who}>{pick(group.who, group.whoEn)}</p>
+            <p className={styles.lead}>{pick(group.intro, group.introEn)}</p>
           </div>
-        )}
 
-        {openGroup && activeSub && (
-          <div className={styles.expanded} style={{ height: expandedHeight }}>
-            {/* Fixed order: selecting a service must not reorder the row. */}
-            <div className={styles.compactRow}>
-              {serviceGroups.map((group) => {
-                const on = group.key === openGroup.key;
-                return (
-                  <button
-                    key={group.key}
-                    type="button"
-                    onClick={() => open(group.key)}
-                    className={`${styles.compact} ${on ? styles.compactOn : ''}`}
-                  >
-                    <span
-                      className={styles.compactImage}
-                      style={{ backgroundImage: `url('${group.cardImg}')` }}
-                      role="img"
-                      aria-label={pick(group.cardTitle, group.cardTitleEn)}
-                    />
-                    <span className={styles.compactBody}>
-                      <span className={styles.compactTitle}>
-                        {pick(group.cardTitle, group.cardTitleEn)}
-                      </span>
-                      <span className={`${styles.compactMeta} ${on ? styles.compactMetaOn : ''}`}>
-                        {on ? t('services.open') : t('services.more')}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className={styles.panel}>
-              <div className={styles.panelHead}>
-                <div className={styles.subs}>
-                  {openGroup.subs.map((sub) => (
-                    <button
-                      key={sub.key}
-                      type="button"
-                      onClick={() => setSubKey(sub.key)}
-                      className={`${styles.sub} ${sub.key === activeSub.key ? styles.subOn : ''}`}
-                    >
-                      {sub.label}
-                    </button>
-                  ))}
+          {group.services.map((service, index) => {
+            const title = pick(service.title, service.titleEn);
+            return (
+              <article
+                key={service.key}
+                className={`${styles.row} ${index % 2 ? styles.flip : ''}`}
+              >
+                <div className={styles.text}>
+                  <div className={styles.index}>
+                    {group.n}.{index + 1}
+                  </div>
+                  <h2 className={styles.title}>{title}</h2>
+                  <p className={styles.rowWho}>{pick(service.who, service.whoEn)}</p>
+                  <p className={styles.desc}>{pick(service.desc, service.descEn)}</p>
+                  <div className={styles.refsLabel}>{t('services.projects')}</div>
+                  <div className={styles.refs}>
+                    {service.projects.map((ref) => {
+                      const label = pick(ref.label, ref.labelEn);
+                      if (!ref.href) {
+                        return (
+                          <span key={ref.label} className={styles.ref}>
+                            {label}
+                          </span>
+                        );
+                      }
+                      if (ref.href.startsWith('http')) {
+                        return (
+                          <a
+                            key={ref.label}
+                            href={ref.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`${styles.ref} ${styles.refLink}`}
+                          >
+                            {label} ↗
+                          </a>
+                        );
+                      }
+                      return (
+                        <Link key={ref.label} href={ref.href} className={`${styles.ref} ${styles.refLink}`}>
+                          {label} →
+                        </Link>
+                      );
+                    })}
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpenKey(null);
-                    setSubKey(null);
-                  }}
-                  className={styles.close}
-                >
-                  {t('services.close')}
-                </button>
-              </div>
-
-              <div className={styles.panelBody}>
-                <div className={styles.copy}>
-                  <p className={styles.subDesc}>{activeSub.desc}</p>
-                  <ul className={styles.items}>
-                    {activeSub.items.map(([label, text]) => (
-                      <li key={label} className={styles.item}>
-                        <strong className={styles.itemLabel}>{label}</strong> {text}
-                      </li>
-                    ))}
-                  </ul>
+                <div className={styles.visual}>
+                  {service.scene ? (
+                    <Scene3DView key={service.key} scene={service.scene} label={title} />
+                  ) : (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={service.img} alt={title} className={styles.image} loading="lazy" />
+                  )}
                 </div>
-                <div
-                  className={styles.subImage}
-                  style={{ backgroundImage: `url('${activeSub.img}')` }}
-                  role="img"
-                  aria-label={activeSub.label}
-                />
-              </div>
-            </div>
-          </div>
-        )}
+              </article>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

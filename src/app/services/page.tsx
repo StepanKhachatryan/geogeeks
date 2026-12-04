@@ -1,11 +1,11 @@
 import { ServicesView } from '@/components/ServicesView';
 import { JsonLd } from '@/components/JsonLd';
 import { serviceGroups } from '@/data/services';
-import { breadcrumbs, jsonLd, navTitle, organizationId, pageMetadata, url } from '@/lib/seo';
+import { breadcrumbs, jsonLd, navTitle, organizationId, pageMetadata } from '@/lib/seo';
 
 const title = 'ԱՏՀ (GIS) և հիդրոլոգիական ծառայություններ';
 const description =
-  'ԱՏՀ (GIS) վերլուծություն և հեռահար զոնդավորում, ջրային ռեսուրսների և հիդրոլոգիական ծառայություններ, ջրհեղեղների մոդելավորում և GIS դասընթացներ Հայաստանում:';
+  'Հիդրոլոգիա ջրային օբյեկտների նախագծման համար, ջրհեղեղի ռիսկ, անձրևաջրեր, գեոդեզիա, տեխնիկատնտեսական հիմնավորում, տեղանքի ընտրություն, ESG, առցանց քարտեզներ և GIS դասընթացներ Հայաստանում:';
 
 export const metadata = pageMetadata({
   path: '/services/',
@@ -30,16 +30,15 @@ const schema = jsonLd(
       item: {
         '@type': 'Service',
         name: group.title,
-        description: group.cardDesc,
-        image: url(group.cardImg),
+        description: group.intro,
         provider: { '@id': organizationId },
         areaServed: { '@type': 'Country', name: 'Armenia' },
         hasOfferCatalog: {
           '@type': 'OfferCatalog',
           name: group.title,
-          itemListElement: group.subs.map((sub) => ({
+          itemListElement: group.services.map((service) => ({
             '@type': 'Offer',
-            itemOffered: { '@type': 'Service', name: sub.label, description: sub.desc },
+            itemOffered: { '@type': 'Service', name: service.title, description: service.desc },
           })),
         },
       },
