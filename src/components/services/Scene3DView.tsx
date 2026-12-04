@@ -6,7 +6,20 @@ import type { SceneKey } from '@/data/services';
 type Props = { scene: SceneKey; label: string };
 
 /** Seconds into its loop at which a scene is frozen for reduced motion. */
-const STILL_AT: Record<SceneKey, number> = { reservoir: 3, flood: 8, culvert: 3, survey: 14 };
+const STILL_AT: Record<SceneKey, number> = {
+  reservoir: 3,
+  flood: 8,
+  culvert: 3,
+  survey: 14,
+  reuse: 9,
+  siting: 10,
+  farmland: 8,
+  climate: 8,
+  inventory: 12,
+  platform: 10,
+  automation: 6,
+  training: 4,
+};
 
 /**
  * One live 3D scene. three.js is loaded only here, on demand, so no other page

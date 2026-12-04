@@ -9,7 +9,19 @@ const T = '/assets/img/projects_img/';
 const S = '/assets/img/serv_img/';
 
 /** The live 3D scenes in `src/lib/scenes3d.ts`. */
-export type SceneKey = 'reservoir' | 'flood' | 'culvert' | 'survey';
+export type SceneKey =
+  | 'reservoir'
+  | 'flood'
+  | 'culvert'
+  | 'survey'
+  | 'reuse'
+  | 'siting'
+  | 'farmland'
+  | 'climate'
+  | 'inventory'
+  | 'platform'
+  | 'automation'
+  | 'training';
 
 export type ServiceRef = {
   label: string;
@@ -27,8 +39,9 @@ export type Service = {
   whoEn: string;
   desc: string;
   descEn: string;
-  /** A live scene when one exists; otherwise the still image. */
-  scene?: SceneKey;
+  /** The live scene shown beside the text. */
+  scene: SceneKey;
+  /** A still for structured data and anywhere a scene cannot run. */
   img: string;
   projects: ServiceRef[];
 };
@@ -169,6 +182,7 @@ export const serviceGroups: ServiceGroup[] = [
         desc: 'Վերլուծում ենք կլիման, արբանյակային պատկերներով դասակարգում մակերևույթը, հաշվում ջրապահանջը FAO-56 մեթոդով և գնահատում հասանելի ծավալները։ Ուսումնասիրում ենք օրենսդրական դաշտը և կազմում նախագծման տեխնիկական առաջադրանքը։',
         descEn:
           'We analyse the climate, classify land cover from satellite imagery, calculate water demand with FAO-56 and estimate the volumes available. We review the legal framework and write the terms of reference for design.',
+        scene: 'reuse',
         img: P + 'wr_proj_03.jpg',
         projects: [
           ref(
@@ -187,6 +201,7 @@ export const serviceGroups: ServiceGroup[] = [
         desc: 'Կիրառում ենք օրենսդրական սահմանափակումները GIS միջավայրում, կատարում բազմաչափանիշ վերլուծություն, գնահատում արևային ներուժը և հեռավորությունը մինչև էլեկտրական ցանց։ Համեմատում ենք տարբերակները քարտեզներով։',
         descEn:
           'We apply the legal constraints in GIS, run a multi-criteria analysis, and assess solar potential and the distance to the grid. We compare the options on maps.',
+        scene: 'siting',
         img: P + 'urban_proj_01.jpg',
         projects: [
           ref('Ստեփանավանի աղբավայր', 'Stepanavan landfill', '/projects/urban/stepanavan-landfill-siting/'),
@@ -202,6 +217,7 @@ export const serviceGroups: ServiceGroup[] = [
         desc: 'Մոդելավորում ենք տարածքների հարմարավետությունը մշակաբույսերի համար, գնահատում հողերի դեգրադացիան և ոռոգման ջրապահանջը։ Հետևում ենք բուսականության վիճակին արբանյակային պատկերներով (NDVI)։',
         descEn:
           'We model where crops will do well and assess land degradation and irrigation demand. We follow the state of vegetation from satellite imagery (NDVI).',
+        scene: 'farmland',
         img: T + 'agri_projects.jpg',
         projects: [
           ref('Վարելահողերի առցանց քարտեզ', 'Arable land web map', '/projects/agri/arable-land-web-map/'),
@@ -222,6 +238,7 @@ export const serviceGroups: ServiceGroup[] = [
         desc: 'Գնահատում ենք կլիմայական ռիսկերը և խոցելիությունը, մոդելավորում էկոհամակարգերի փոփոխությունները կլիմայական սցենարներով։ Պատրաստում ենք ՇՄԱԳ և ESG զեկույցների տարածական բաժինը և քարտեզները։',
         descEn:
           'We assess climate risks and vulnerability and model how ecosystems change under climate scenarios. We prepare the spatial chapter and the maps of ESIA and ESG reports.',
+        scene: 'climate',
         img: P + 'forest_proj_01.jpg',
         projects: [
           ref('Երևանի կլիմայական ռիսկեր', 'Yerevan climate risks', '/projects/water/yerevan-climate-risk/'),
@@ -256,6 +273,7 @@ export const serviceGroups: ServiceGroup[] = [
         desc: 'Դաշտում հաշվառում ենք ցանցերը, հորերը, ջրթողները և այլ ենթակառուցվածքներ QField-ով, թվայնացնում արխիվային քարտեզները և կազմում աուդիտի քարտեզներ։',
         descEn:
           'We record networks, wells, outlets and other assets in the field with QField, digitise archive maps and draw audit maps.',
+        scene: 'inventory',
         img: S + 'serv_gis_01.jpg',
         projects: [
           ref('ՀՀ ոռոգման ցանցի աուդիտ', 'Irrigation network audit'),
@@ -271,6 +289,7 @@ export const serviceGroups: ServiceGroup[] = [
         whoEn: 'For public bodies, programmes and civic initiatives',
         desc: 'Ստեղծում ենք web քարտեզներ և հարթակներ, որոնցով ձեր թիմը կամ հանրությունը տեսնում և թարմացնում է տվյալները։',
         descEn: 'We build web maps and platforms where your team or the public can see and update the data.',
+        scene: 'platform',
         img: P + 'our_proj_02_1.jpg',
         projects: [
           ref('Վարելահողերի առցանց քարտեզ', 'Arable land web map', '/projects/agri/arable-land-web-map/'),
@@ -288,6 +307,7 @@ export const serviceGroups: ServiceGroup[] = [
         desc: 'Ավտոմատացնում ենք GIS-ում կրկնվող հաշվարկները և ստեղծում ձևաչափերի փոխարկման գործիքներ, որ կրկնվող աշխատանքն արվի մեկ քայլով։',
         descEn:
           'We automate repetitive GIS calculations and build format converters, so repeated work is done in one step.',
+        scene: 'automation',
         img: P + 'irrig_proj_01.jpg',
         projects: [
           ref(
@@ -307,6 +327,7 @@ export const serviceGroups: ServiceGroup[] = [
         desc: 'Անցկացնում ենք QGIS, ArcGIS Pro, HEC-RAS և Google Earth Engine դասընթացներ՝ ձեր թիմի խնդիրների և տվյալների վրա։ Օգնում ենք սկսել առաջին սեփական GIS նախագիծը։',
         descEn:
           'We run QGIS, ArcGIS Pro, HEC-RAS and Google Earth Engine courses on your team’s own problems and data, and help you start your first GIS project of your own.',
+        scene: 'training',
         img: P + 'edu_proj_03_1.jpg',
         projects: [
           ref('ՇՄԱԳ փորձաքննական կենտրոն', 'EIA expertise centre', '/projects/edu/eia-center-training/'),

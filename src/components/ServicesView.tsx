@@ -96,12 +96,7 @@ export function ServicesView() {
                   </div>
                 </div>
                 <div className={styles.visual}>
-                  {service.scene ? (
-                    <Scene3DView key={service.key} scene={service.scene} label={title} />
-                  ) : (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={service.img} alt={title} className={styles.image} loading="lazy" />
-                  )}
+                  <Scene3DView key={service.key} scene={service.scene} label={title} />
                 </div>
               </article>
             );

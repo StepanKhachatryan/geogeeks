@@ -346,3 +346,357 @@ export function survey(canvas: HTMLCanvasElement): Scene3D {
   };
   return st;
 }
+
+/* ---------- small shared props for the scenes below ---------- */
+function mat(color: string, extra: THREE.MeshStandardMaterialParameters = {}) {
+  return new THREE.MeshStandardMaterial({ color, flatShading: true, roughness: 0.85, ...extra });
+}
+function box(s: THREE.Object3D, w: number, h: number, d: number, color: string, x: number, y: number, z: number) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color));
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; s.add(m); return m;
+}
+function person(s: THREE.Object3D, x: number, z: number, y: number, shirt: string, k = 1) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18 * k, 0.22 * k, 0.7 * k, 8), mat(shirt));
+  body.position.y = 0.55 * k;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16 * k, 10, 8), mat('#e2b48f'));
+  head.position.y = 1.05 * k;
+  const legs = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * k, 0.14 * k, 0.4 * k, 8), mat('#2f3a40'));
+  legs.position.y = 0.2 * k;
+  g.add(body, head, legs); g.traverse((o) => (o.castShadow = true));
+  g.position.set(x, y, z); s.add(g); return g;
+}
+function cow(s: THREE.Scene, x: number, z: number, y: number) {
+  const g = new THREE.Group(), white = mat('#f4f1ea'), dark = mat('#3b2f2a');
+  const body = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 0.5), hash(x, z) > 0.5 ? white : mat('#8a5a3c'));
+  body.position.y = 0.65;
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.32, 0.3), dark); head.position.set(0.68, 0.8, 0);
+  g.add(body, head);
+  [[-0.4, -0.18], [-0.4, 0.18], [0.4, -0.18], [0.4, 0.18]].forEach(([a, b]) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.42, 0.1), dark); leg.position.set(a, 0.21, b); g.add(leg);
+  });
+  g.traverse((o) => (o.castShadow = true)); g.position.set(x, y, z); s.add(g); return g;
+}
+function pin(color: string) {
+  const g = new THREE.Group();
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1, 6), mat('#ffffff'));
+  stick.position.y = 0.5;
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), mat(color, { emissive: color, emissiveIntensity: 0.25 }));
+  ball.position.y = 1.1;
+  g.add(stick, ball); return g;
+}
+function outline(points: [number, number][], y: (x: number, z: number) => number, color: string) {
+  const v: THREE.Vector3[] = [];
+  for (let i = 0; i < points.length; i++) {
+    const [ax, az] = points[i], [bx, bz] = points[(i + 1) % points.length];
+    for (let k = 0; k <= 12; k++) { const x = ax + (bx - ax) * k / 12, z = az + (bz - az) * k / 12; v.push(new THREE.Vector3(x, y(x, z) + 0.12, z)); }
+  }
+  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(v), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0 }));
+}
+
+/* ---------- 2.1 feasibility: rain on a city block, collected and reused in a park ---------- */
+export function reuse(canvas: HTMLCanvasElement): Scene3D {
+  const st = stage(canvas, { target: [0, 1, 0], radius: 30, height: 19, startAngle: 0.6, orbit: 0.04 });
+  const s = st.scene;
+  const inPark = (x: number, z: number) => x > -3 && x < 7 && z > -5 && z < 5;
+  const h = (x: number, z: number) => (inPark(x, z) ? 0.25 : 0.1) + 0.05 * fbm(x * 0.3, z * 0.3);
+  s.add(terrain(48, 96, h, (x, y, z) => (inPark(x, z) ? C.grass : new THREE.Color('#9aa0a2'))));
+  for (let x = -18; x <= 18; x += 4.5) for (let z = -18; z <= 18; z += 4.5) {
+    if (x > -5 && x < 9 && z > -7 && z < 7) continue;
+    const ht = 1.2 + hash(x, z) * 4.5;
+    box(s, 3, ht, 3, ['#e8e2d6', '#d9d4cc', '#efe9df', '#cfd6d8'][Math.floor(hash(z, x) * 4)], x, ht / 2, z);
+  }
+  for (let i = 0; i < 16; i++) tree(s, -2 + hash(i, 1) * 8, -4 + hash(i, 2) * 8, 0.25, 0.8);
+  // the cistern, glass so its level shows
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 2.6, 24, 1, true), mat('#cfe8ec', { transparent: true, opacity: 0.35, side: THREE.DoubleSide, flatShading: false }));
+  tank.position.set(5.2, 1.55, 3.2); s.add(tank);
+  const fill = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.22, 1, 24), mat('#2f93a8', { transparent: true, opacity: 0.85, flatShading: false }));
+  s.add(fill);
+  const r = rain(s, 900, 22, 18);
+  // run-off gathering along the streets toward the tank
+  const n = 220, pp = new Float32Array(n * 3), from = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, d = 6 + Math.random() * 12; from.set([Math.cos(a) * d, Math.sin(a) * d], i * 2); }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+  const pm = new THREE.PointsMaterial({ color: '#7fd0e0', size: 0.22, transparent: true, opacity: 0 });
+  s.add(new THREE.Points(pg, pm));
+  // sprinklers once the rain has passed
+  const sprinklers = [[0, -2], [2, 2], [-1, 3]], m = 150, sp = new Float32Array(sprinklers.length * m * 3);
+  const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  const sm = new THREE.PointsMaterial({ color: '#bfe9f2', size: 0.12, transparent: true, opacity: 0 });
+  s.add(new THREE.Points(sg, sm));
+  const period = 15;
+  st.update = (t, dt) => {
+    const p = t % period, rainK = smooth(0.3, 1.5, p) * (1 - smooth(5, 6.5, p));
+    r.advance(dt, rainK);
+    const level = 0.15 + 2.3 * smooth(1, 7, p) * (1 - smooth(8.5, 14, p));
+    fill.scale.y = level; fill.position.set(5.2, 0.25 + level / 2, 3.2);
+    pm.opacity = 0.9 * rainK;
+    const a = pg.attributes.position.array as Float32Array, k = ((t * 0.35) % 1);
+    for (let i = 0; i < n; i++) {
+      const f = (k + i / n) % 1, fx = from[i * 2], fz = from[i * 2 + 1];
+      a[i * 3] = fx + (5.2 - fx) * f; a[i * 3 + 1] = 0.2; a[i * 3 + 2] = fz + (3.2 - fz) * f;
+    }
+    pg.attributes.position.needsUpdate = true;
+    const sprayK = smooth(8, 9, p) * (1 - smooth(13, 14, p));
+    sm.opacity = 0.85 * sprayK;
+    const b = sg.attributes.position.array as Float32Array;
+    sprinklers.forEach(([sx, sz], j) => {
+      for (let i = 0; i < m; i++) {
+        const u = ((t * 0.8 + i / m) % 1), ang = (i * 2.399 + t * 0.6) % (Math.PI * 2), d = u * 2.6;
+        const o = (j * m + i) * 3;
+        b[o] = sx + Math.cos(ang) * d; b[o + 1] = 0.3 + 1.6 * u * (1 - u) * 4 * 0.5; b[o + 2] = sz + Math.sin(ang) * d;
+      }
+    });
+    sg.attributes.position.needsUpdate = true;
+  };
+  return st;
+}
+
+/* ---------- 2.2 site selection: constraints first, then the one site that passes ---------- */
+export function siting(canvas: HTMLCanvasElement): Scene3D {
+  const st = stage(canvas, { target: [0, 1, 0], radius: 30, height: 20, startAngle: 0.8, orbit: 0.035 });
+  const s = st.scene;
+  const h = (x: number, z: number) => 0.6 + 2.2 * fbm(x * 0.05 + 7, z * 0.05 + 1) - 1.2 * Math.exp(-((z - 0.25 * x - 2) ** 2) / 3);
+  s.add(terrain(56, 110, h, (x, y, z, ny) => (ny < 0.82 ? C.rock : C.dry.clone().lerp(C.grass, smooth(0.6, 2.2, y)))));
+  const river = water(56, 0.05, '#3b8fa1', 10); river.scale.set(1, 1, 0.08); river.rotation.y = -0.245; river.position.set(0, 0, 2); s.add(river);
+  [[-9, -8], [-11, -6], [-8, -5], [-10, -9], [-7, -9]].forEach(([x, z], i) => house(s, x, z, h(x, z), i));
+  const buffers: THREE.Mesh[] = [];
+  const disc = (x: number, z: number, r: number, sx = 1, rot = 0) => {
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshBasicMaterial({ color: '#e0533d', transparent: true, opacity: 0, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.rotation.z = rot; m.scale.x = sx; m.position.set(x, 2.6, z); s.add(m); buffers.push(m);
+  };
+  disc(-9, -7, 6.5); disc(0, 2, 4, 6, -0.245);
+  const sites: [number, number][][] = [
+    [[-4, -11], [1, -11], [1, -7], [-4, -7]],
+    [[6, 6], [12, 6], [12, 11], [6, 11]],
+    [[-12, 8], [-7, 8], [-7, 12], [-12, 12]],
+  ];
+  const outlines = sites.map((p) => { const l = outline(p, h, '#f7db5d'); s.add(l); return l; });
+  const panels = new THREE.Group(); s.add(panels);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) {
+    const x = 6.7 + c * 1.1, z = 6.8 + r * 1.1;
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.06, 0.7), mat('#1f3e5a', { metalness: 0.4, roughness: 0.3 }));
+    p.rotation.x = -0.5; p.position.set(x, h(x, z) + 0.5, z); p.castShadow = true; panels.add(p);
+  }
+  const period = 15;
+  st.update = (t) => {
+    const p = t % period;
+    buffers.forEach((b) => ((b.material as THREE.MeshBasicMaterial).opacity = 0.28 * smooth(0.5, 2.5, p) * (1 - smooth(13.5, 14.8, p))));
+    outlines.forEach((l, i) => {
+      const lm = l.material as THREE.LineBasicMaterial;
+      lm.opacity = smooth(3, 4, p) * (1 - smooth(13.5, 14.8, p));
+      lm.color.set(p < 6 ? '#f7db5d' : i === 1 ? '#2fd08f' : '#e0533d');
+    });
+    panels.children.forEach((c, i) => {
+      const k = smooth(7 + i * 0.12, 7.6 + i * 0.12, p) * (1 - smooth(13.5, 14.8, p));
+      c.scale.setScalar(Math.max(0.001, k));
+    });
+  };
+  return st;
+}
+
+/* ---------- 2.3 agriculture: mountain fields, grazing cows, and an NDVI pass ---------- */
+export function farmland(canvas: HTMLCanvasElement): Scene3D {
+  const st = stage(canvas, { target: [0, 1.5, 0], radius: 30, height: 15, startAngle: 1.0, orbit: 0.035 });
+  const s = st.scene;
+  const h = (x: number, z: number) => 0.8 + 1.6 * fbm(x * 0.05, z * 0.05 + 3) + (z < -10 ? (-10 - z) * 0.55 * (0.6 + fbm(x * 0.1, z * 0.1)) : 0);
+  const fieldColor = (x: number, z: number) => {
+    const fx = Math.floor((x + 40) / 5), fz = Math.floor((z + 40) / 4), v = hash(fx, fz);
+    return v < 0.3 ? new THREE.Color('#d8c46a') : v < 0.55 ? new THREE.Color('#8fb85a') : v < 0.8 ? new THREE.Color('#6d9b47') : new THREE.Color('#a88c5c');
+  };
+  const land = terrain(60, 120, h, (x, y, z, ny) => (z < -10 ? naturalColor(y, ny, 9) : fieldColor(x, z)));
+  s.add(land);
+  const colors = land.geometry.attributes.color as THREE.BufferAttribute, base = (colors.array as Float32Array).slice();
+  const pos = land.geometry.attributes.position as THREE.BufferAttribute;
+  const ndvi = (v: number) => new THREE.Color().setHSL(0.02 + 0.3 * v, 0.75, 0.45);
+  const nd = new Float32Array(base.length);
+  for (let i = 0; i < pos.count; i++) { const c = ndvi(0.25 + 0.75 * hash(Math.floor((pos.getX(i) + 40) / 5), Math.floor((pos.getZ(i) + 40) / 4))); nd.set([c.r, c.g, c.b], i * 3); }
+  const cows = [[-4, 4], [-2, 6], [1, 3], [3, 7], [-6, 8], [5, 4]].map(([x, z]) => ({ g: cow(s, x, z, h(x, z)), x, z, a: hash(x, z) * 6 }));
+  for (let i = 0; i < 26; i++) { const x = (hash(i, 11) - 0.5) * 50, z = -11 - hash(i, 12) * 12; tree(s, x, z, h(x, z), 0.9); }
+  const sat = new THREE.Group();
+  sat.add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.9), mat('#c9ced2', { metalness: 0.6 })));
+  [-1, 1].forEach((side) => { const w = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 0.7), mat('#24476b', { metalness: 0.4 })); w.position.x = side * 1.2; sat.add(w); });
+  s.add(sat);
+  const period = 16;
+  st.update = (t, dt) => {
+    const p = t % period, scanX = -32 + 64 * smooth(2, 9, p), back = smooth(12.5, 15.5, p);
+    const arr = colors.array as Float32Array;
+    for (let i = 0; i < pos.count; i++) {
+      // Fields behind the scan line show NDVI; the mountains are left alone.
+      const k = pos.getZ(i) >= -10 && pos.getX(i) < scanX ? 1 - back : 0;
+      for (let c = 0; c < 3; c++) arr[i * 3 + c] = base[i * 3 + c] + (nd[i * 3 + c] - base[i * 3 + c]) * k;
+    }
+    colors.needsUpdate = true;
+    sat.position.set(-30 + 60 * ((t * 0.06) % 1), 14, -2); sat.rotation.y = t * 0.2;
+    cows.forEach((c) => {
+      c.a += dt * 0.25; const x = c.x + Math.cos(c.a) * 0.8, z = c.z + Math.sin(c.a * 0.7) * 0.6;
+      c.g.position.set(x, h(x, z), z); c.g.rotation.y = -c.a;
+    });
+  };
+  return st;
+}
+
+/* ---------- 2.4 climate: a forest slope moving uphill as it warms ---------- */
+export function climate(canvas: HTMLCanvasElement): Scene3D {
+  const st = stage(canvas, { target: [0, 6, -6], radius: 30, height: 2, startAngle: 1.45, orbit: 0.02 });
+  const s = st.scene, cool = new THREE.Color('#dcecef'), warm = new THREE.Color('#f1dcc2');
+  const h = (x: number, z: number) => 0.5 + Math.max(0, -z + 8) * 0.42 + 1.6 * fbm(x * 0.07, z * 0.07);
+  s.add(terrain(60, 110, h, (x, y, z, ny) => naturalColor(y, ny, 11.5)));
+  const trees: { g: THREE.Group; y: number }[] = [];
+  for (let i = 0; i < 160; i++) {
+    const x = (hash(i, 21) - 0.5) * 44, z = -14 + hash(i, 22) * 24, y = h(x, z);
+    if (y > 2 && y < 11) trees.push({ g: tree(s, x, z, y, 0.9 + hash(i, 23) * 0.4), y });
+  }
+  const crowns = trees.map((tr) => (tr.g.children[1] as THREE.Mesh).material as THREE.MeshStandardMaterial);
+  const greens = crowns.map((m) => m.color.clone()), brown = new THREE.Color('#a0703c');
+  const period = 14;
+  st.update = (t) => {
+    const p = t % period, w = smooth(1.5, 8, p) * (1 - smooth(10.5, 13.5, p));
+    st.sky.copy(cool).lerp(warm, w); (s.fog as THREE.Fog).color.copy(st.sky); st.sun.color.set('#fff4e0').lerp(new THREE.Color('#ffd29a'), w);
+    const low = 2 + 3.5 * w, high = 7.5 + 3.5 * w;
+    trees.forEach((tr, i) => {
+      const dry = smooth(low, low - 1.2, tr.y), grow = tr.y > 7.5 ? smooth(high - 1.5, high - 3, tr.y) : 1;
+      crowns[i].color.copy(greens[i]).lerp(brown, dry);
+      tr.g.scale.setScalar(Math.max(0.001, (1 - 0.6 * dry) * grow));
+    });
+  };
+  return st;
+}
+
+/* ---------- 3.1 inventory: walking a canal and logging every outlet and well ---------- */
+export function inventory(canvas: HTMLCanvasElement): Scene3D {
+  const st = stage(canvas, { target: [0, 1, 0], radius: 26, height: 15, startAngle: 0.5, orbit: 0.035 });
+  const s = st.scene;
+  const cz = (x: number) => Math.sin(x * 0.12) * 2;
+  const h = (x: number, z: number) => 0.8 + 0.8 * fbm(x * 0.08, z * 0.08) - 0.7 * Math.exp(-((z - cz(x)) ** 2) / 0.6);
+  s.add(terrain(56, 140, h, (x, y, z) => (Math.abs(z - cz(x)) < 0.9 ? new THREE.Color('#b3ab9a') : C.grass.clone().lerp(C.dry, hash(Math.floor(x / 5), Math.floor(z / 4)) * 0.6))));
+  const canal = new THREE.Group(); s.add(canal);
+  for (let x = -26; x < 26; x += 0.5) {
+    const seg = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.05, 0.8), mat('#2f93a8', { roughness: 0.3 }));
+    seg.position.set(x, 0.45, cz(x)); seg.rotation.y = -Math.atan(0.24 * Math.cos(x * 0.12)); canal.add(seg);
+  }
+  const assets: { x: number; z: number; pin: THREE.Group }[] = [];
+  for (let x = -18; x <= 18; x += 6) {
+    const z = cz(x) + 1.1; box(s, 0.5, 0.6, 0.5, '#7d8488', x, h(x, z) + 0.3, z);
+    assets.push({ x, z, pin: pin('#0c8495') });
+  }
+  [[-12, 6], [-3, -6], [8, 7], [14, -5]].forEach(([x, z]) => {
+    const w = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.5, 12), mat('#9a9286')); w.position.set(x, h(x, z) + 0.25, z); w.castShadow = true; s.add(w);
+    assets.push({ x, z, pin: pin('#f07a3a') });
+  });
+  assets.forEach((a) => { a.pin.position.set(a.x, h(a.x, a.z) + 0.6, a.z); a.pin.scale.setScalar(0.001); s.add(a.pin); });
+  const walker = person(s, -20, 0, 0, '#f7db5d');
+  const period = 16;
+  st.update = (t) => {
+    const p = t % period, x = -20 + 40 * (p / period), z = cz(x) - 1.3;
+    walker.position.set(x, h(x, z), z); walker.rotation.y = Math.PI / 2;
+    walker.position.y += Math.abs(Math.sin(t * 8)) * 0.06;
+    assets.forEach((a) => a.pin.scale.setScalar(Math.max(0.001, smooth(a.x - 1.5, a.x, x))));
+  };
+  return st;
+}
+
+/* ---------- 3.2 platforms: what happens on the ground, mirrored on a live map ---------- */
+export function platform(canvas: HTMLCanvasElement): Scene3D {
+  const st = stage(canvas, { target: [0, 4, 0], radius: 30, height: 15, startAngle: 0.7, orbit: 0.04 });
+  const s = st.scene;
+  const h = (x: number, z: number) => 0.6 + 2.6 * fbm(x * 0.06 + 2, z * 0.06 + 5);
+  s.add(terrain(44, 90, h, (x, y, z, ny) => naturalColor(y, ny)));
+  for (let i = 0; i < 30; i++) { const x = (hash(i, 31) - 0.5) * 38, z = (hash(i, 32) - 0.5) * 38; tree(s, x, z, h(x, z), 0.8); }
+  const H = 10;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(22, 22), new THREE.MeshBasicMaterial({ color: '#0c8495', transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+  screen.rotation.x = -Math.PI / 2; screen.position.y = H; s.add(screen);
+  const grid = new THREE.GridHelper(22, 11, '#7fd0e0', '#7fd0e0'); grid.position.y = H + 0.01;
+  (grid.material as THREE.Material).transparent = true; (grid.material as THREE.Material).opacity = 0.45; s.add(grid);
+  const points = Array.from({ length: 9 }, (_, i) => [(hash(i, 41) - 0.5) * 18, (hash(i, 42) - 0.5) * 18] as [number, number]);
+  const colors = ['#f07a3a', '#f7db5d', '#2fd08f'];
+  const items = points.map(([x, z], i) => {
+    const p = pin(colors[i % 3]); p.position.set(x, h(x, z), z); s.add(p);
+    const dot = new THREE.Mesh(new THREE.CircleGeometry(0.35, 16), new THREE.MeshBasicMaterial({ color: colors[i % 3], transparent: true }));
+    dot.rotation.x = -Math.PI / 2; dot.position.set(x, H + 0.03, z); s.add(dot);
+    const link = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(x, h(x, z) + 1.4, z), new THREE.Vector3(x, H, z)]), new THREE.LineBasicMaterial({ color: '#7fd0e0', transparent: true }));
+    s.add(link); return { p, dot, link };
+  });
+  const period = 14;
+  st.update = (t) => {
+    const p = t % period;
+    items.forEach((it, i) => {
+      const k = smooth(1 + i * 0.9, 1.5 + i * 0.9, p) * (1 - smooth(12.5, 13.8, p));
+      it.p.scale.setScalar(Math.max(0.001, k));
+      (it.dot.material as THREE.MeshBasicMaterial).opacity = k;
+      (it.link.material as THREE.LineBasicMaterial).opacity = 0.7 * k * (0.6 + 0.4 * Math.sin(t * 4 + i));
+    });
+  };
+  return st;
+}
+
+/* ---------- 3.3 automation: shapes in, drawings out ---------- */
+export function automation(canvas: HTMLCanvasElement): Scene3D {
+  const st = stage(canvas, { sky: '#eef3f2', fog: [60, 140], target: [0, 1.4, 0], radius: 17, height: 9, startAngle: 1.2, orbit: 0.03 });
+  const s = st.scene;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), mat('#e3e8e6')); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
+  box(s, 26, 0.3, 2.2, '#3d4448', 0, 0.9, 0);
+  for (let x = -12; x <= 12; x += 1.2) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.2, 8), mat('#7d8488')); r.rotation.x = Math.PI / 2; r.position.set(x, 0.85, 0); s.add(r); }
+  box(s, 4, 3.4, 3.2, '#0c8495', 0, 2.2, 0);
+  const gears = [new THREE.Vector3(-0.9, 2.6, 1.65), new THREE.Vector3(0.75, 2.1, 1.65)].map((p, i) => {
+    const g = new THREE.Mesh(new THREE.CylinderGeometry(i ? 0.55 : 0.8, i ? 0.55 : 0.8, 0.2, i ? 10 : 14), mat('#f7db5d'));
+    g.rotation.x = Math.PI / 2; g.position.copy(p); s.add(g); return g;
+  });
+  const shapes: { solid: THREE.Mesh; lines: THREE.LineLoop; off: number }[] = [];
+  for (let i = 0; i < 7; i++) {
+    const pts: THREE.Vector2[] = [], n = 5 + (i % 3);
+    for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2, r = 0.55 + hash(i, k) * 0.35; pts.push(new THREE.Vector2(Math.cos(a) * r, Math.sin(a) * r)); }
+    const shape = new THREE.Shape(pts);
+    const solid = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false }), mat(['#2fd08f', '#86b35c', '#f7db5d', '#7fd0e0'][i % 4]));
+    solid.rotation.x = -Math.PI / 2; solid.castShadow = true; s.add(solid);
+    const lines = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map((v) => new THREE.Vector3(v.x, 0, -v.y))), new THREE.LineBasicMaterial({ color: '#16302c' }));
+    s.add(lines); shapes.push({ solid, lines, off: i / 7 });
+  }
+  st.update = (t, dt) => {
+    gears[0].rotation.y += dt * 2; gears[1].rotation.y -= dt * 2.9;
+    shapes.forEach((sh) => {
+      const x = -12 + 24 * ((t * 0.07 + sh.off) % 1);
+      sh.solid.position.set(x, 1.06, 0); sh.lines.position.set(x, 1.1, 0);
+      sh.solid.visible = x < 0; sh.lines.visible = x >= 0;
+    });
+  };
+  return st;
+}
+
+/* ---------- 3.4 training: a room, laptops, a big screen and a model of the land ---------- */
+export function training(canvas: HTMLCanvasElement): Scene3D {
+  const st = stage(canvas, { sky: '#f1f4f3', fog: [60, 140], target: [0, 1.4, 0], radius: 15, height: 8.5, startAngle: 1.75, orbit: 0.025 });
+  const s = st.scene;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat('#d9d2c4')); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
+  box(s, 16, 6, 0.3, '#eef2f1', 0, 3, -6.5);
+  // the screen, with a map drawn on it
+  const tex = document.createElement('canvas'); tex.width = 512; tex.height = 288;
+  const g = tex.getContext('2d');
+  if (g) {
+    g.fillStyle = '#e9f0ee'; g.fillRect(0, 0, 512, 288);
+    for (let i = 0; i < 40; i++) { g.fillStyle = ['#86b35c', '#b9a86a', '#6d9b47', '#d8c46a'][i % 4]; g.beginPath(); g.arc(hash(i, 1) * 512, hash(i, 2) * 288, 20 + hash(i, 3) * 40, 0, Math.PI * 2); g.fill(); }
+    g.strokeStyle = '#2f93a8'; g.lineWidth = 6; g.beginPath(); g.moveTo(0, 200); g.bezierCurveTo(150, 120, 300, 260, 512, 150); g.stroke();
+    g.fillStyle = '#16302c'; g.fillRect(0, 0, 512, 26); g.fillStyle = '#0c8495'; g.fillRect(0, 26, 70, 262);
+  }
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(7, 3.94), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(tex) }));
+  screen.position.set(0, 3.3, -6.3); s.add(screen);
+  // a little model of the terrain on the centre table
+  box(s, 3, 0.9, 2, '#8a6e4b', 0, 0.45, 0);
+  const model = terrain(2.6, 40, (x, z) => 1.0 + 0.5 * fbm(x * 1.2 + 3, z * 1.2), (x, y, z, ny) => naturalColor(y * 4, ny, 6));
+  model.position.y = 0; s.add(model);
+  const people: THREE.Group[] = [];
+  [[-4, 2], [-1.5, 3], [1.5, 3], [4, 2], [-4, -1.5], [4, -1.5]].forEach(([x, z], i) => {
+    box(s, 1.6, 0.8, 1, '#efe9df', x, 0.4, z);
+    box(s, 0.7, 0.04, 0.5, '#2b3236', x, 0.82, z - 0.1);
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.45, 0.03), mat('#2b3236', { emissive: '#7fd0e0', emissiveIntensity: 0.25 }));
+    lid.position.set(x, 1.05, z - 0.36); lid.rotation.x = -0.25; s.add(lid);
+    people.push(person(s, x, z + (z > 0 ? 0.9 : -0.9), 0, ['#0c8495', '#00a97a', '#f7db5d', '#e0533d', '#6e7f8c', '#86b35c'][i]));
+  });
+  const trainer = person(s, -3, -5, 0, '#16302c', 1.1);
+  st.update = (t) => {
+    model.rotation.y = t * 0.25;
+    trainer.position.x = -3 + Math.sin(t * 0.4) * 1.5;
+    people.forEach((p, i) => (p.rotation.y = Math.sin(t * 0.7 + i) * 0.25));
+  };
+  return st;
+}
