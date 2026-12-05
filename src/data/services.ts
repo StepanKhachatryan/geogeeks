@@ -41,6 +41,8 @@ export type Service = {
   descEn: string;
   /** The live scene shown beside the text. */
   scene: SceneKey;
+  /** A looping video (path under /public); when set, it is shown instead of the scene. */
+  video?: { src: string; poster: string };
   /** A still for structured data and anywhere a scene cannot run. */
   img: string;
   projects: ServiceRef[];
@@ -115,6 +117,7 @@ export const serviceGroups: ServiceGroup[] = [
         descEn:
           'We model the river or gully with HEC-RAS 1D/2D, set water levels by return period and map the areas that flood. We propose ways to protect the site.',
         scene: 'flood',
+        video: { src: '/assets/video/flood-risk.mp4', poster: '/assets/video/flood-risk.jpg' },
         img: P + 'frm_proj_03.jpg',
         projects: [
           ref('Ուռուտի ԿՄԿ', 'Urut treatment plant', '/projects/flood/urut-wwtp-flood-risk/'),

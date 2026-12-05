@@ -5,6 +5,7 @@ import { useState, type CSSProperties } from 'react';
 import { serviceGroups } from '@/data/services';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import { Scene3DView } from './services/Scene3DView';
+import { ServiceVideo } from './services/ServiceVideo';
 import styles from './ServicesView.module.css';
 
 /**
@@ -95,8 +96,12 @@ export function ServicesView() {
                     })}
                   </div>
                 </div>
-                <div className={styles.visual}>
-                  <Scene3DView key={service.key} scene={service.scene} label={title} />
+                <div className={service.video ? `${styles.visual} ${styles.visualWide}` : styles.visual}>
+                  {service.video ? (
+                    <ServiceVideo key={service.key} src={service.video.src} poster={service.video.poster} label={title} />
+                  ) : (
+                    <Scene3DView key={service.key} scene={service.scene} label={title} />
+                  )}
                 </div>
               </article>
             );

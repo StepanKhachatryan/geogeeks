@@ -185,3 +185,7 @@
   overflow: hidden;
   background: linear-gradient(160deg, var(--gg-tint), #dcecef);
 }
+
+.visualWide {
+  aspect-ratio: 16 / 9;
+}
