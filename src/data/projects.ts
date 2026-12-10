@@ -87,7 +87,7 @@ export const sectors: Sector[] = [
       {
         slug: 'kamertoon-flood-risk',
         card: P + 'frm_proj_02.jpg',
-        img: P + 'frm_proj_02_1.png',
+        img: P + 'frm_proj_02_1.jpg',
         title: 'Կամերտուն բազմաֆունկցիոնալ համալիրի ջրհեղեղի ռիսկի գնահատում',
         client: 'Կամերտուն ՓԲԸ',
         year: '2025',
@@ -164,12 +164,12 @@ export const sectors: Sector[] = [
     key: 'urban',
     title: 'Քաղաքաշինություն',
     titleEn: 'Urban planning',
-    tile: T + 'urban_projects.png',
+    tile: T + 'urban_projects.jpg',
     items: [
       {
         slug: 'stepanavan-landfill-siting',
         card: P + 'urban_proj_01.jpg',
-        img: P + 'urban_proj_01_1.png',
+        img: P + 'urban_proj_01_1.jpg',
         title: 'Ստեփանավան, Լոռի Բերդ և Գյուլագարակ համայնքների համար նոր աղբավայրի տեղանքի ընտրության հետազոտություն',
         client: '«Ստեփանավանի երիտասարդական կենտրոն» ՀԿ',
         year: '2025',
@@ -236,7 +236,7 @@ export const sectors: Sector[] = [
       },
       {
         slug: 'eia-center-training',
-        card: P + 'edu_proj_03.png',
+        card: P + 'edu_proj_03.jpg',
         img: P + 'edu_proj_03_1.jpg',
         title: '«ՀՀ ՇՄՆ Շրջակա միջավայրի վրա ազդեցության փորձաքննական կենտրոն» ՊՈԱԿ աշխատակիցների GIS վերապատրաստում',
         client: '«ՀՀ ՇՄՆ Շրջակա միջավայրի վրա ազդեցության փորձաքննական կենտրոն» ՊՈԱԿ',
