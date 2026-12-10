@@ -55,6 +55,8 @@ export const messages = {
     'tool.noZ': 'Ֆայլում Z արժեքներ չկան',
     'tool.download': 'Ներբեռնել DXF ֆայլերը',
     'tool.downloadHint': 'Վերբեռնեք արխիվը՝ ներբեռնումն ակտիվացնելու համար:',
+    'tool.newArchivePayment':
+      'Մեկ վճարումը վերաբերում է մեկ արխիվի։ Այս նոր արխիվի համար անհրաժեշտ է նոր վճարում։',
     'tool.result': 'Արդյունք',
     'tool.layerParcel': 'parcel (հողամաս)',
     'tool.layerBuilding': 'building (շենք)',
@@ -182,6 +184,7 @@ export const messages = {
     'tool.noZ': 'The file carries no Z values',
     'tool.download': 'Download the DXF files',
     'tool.downloadHint': 'Upload an archive to enable the download.',
+    'tool.newArchivePayment': 'One payment covers one archive. This new archive needs a new payment.',
     'tool.result': 'Result',
     'tool.layerParcel': 'parcel',
     'tool.layerBuilding': 'building',

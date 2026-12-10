@@ -18,7 +18,45 @@ import { unlockConfig } from '@/lib/unlock';
 import { UnlockGate } from './UnlockGate';
 import styles from './ShpToDxfTool.module.css';
 
-type Loaded = { fileName: string; layers: LoadedLayer[] };
+/** `fingerprint` identifies the archive's contents; a payment covers one archive. */
+type Loaded = { fileName: string; layers: LoadedLayer[]; fingerprint: string };
+
+/**
+ * Archives already paid for in this browser, by contents, so reopening the page
+ * with the same archive does not charge again. Kept short and best-effort.
+ */
+const PAID_KEY = 'gg-paid-archives';
+const PAID_KEEP = 20;
+
+function paidArchives(): string[] {
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(PAID_KEY) ?? '[]');
+    return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function rememberPaid(fingerprint: string) {
+  try {
+    const list = [fingerprint, ...paidArchives().filter((item) => item !== fingerprint)];
+    window.localStorage.setItem(PAID_KEY, JSON.stringify(list.slice(0, PAID_KEEP)));
+  } catch {
+    // Without storage the payment still covers this archive until the page closes.
+  }
+}
+
+/** SHA-256 of the archive, or its name, size and date where hashing is unavailable. */
+async function fingerprintOf(file: File): Promise<string> {
+  try {
+    const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join(
+      '',
+    );
+  } catch {
+    return `${file.name}:${file.size}:${file.lastModified}`;
+  }
+}
 
 /** JSZip is only fetched once someone actually converts something. */
 async function jsZip() {
@@ -62,8 +100,11 @@ type ToolProps = {
 
 export function ShpToDxfTool({ guide, notice }: ToolProps) {
   const { t, lang } = useLanguage();
-  const [paid, setPaid] = useState(!GATED);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
+  /** The archive the last payment covered. Any other archive needs its own. */
+  const [paidFor, setPaidFor] = useState<string | null>(null);
+  const paid = !GATED || (loaded !== null && loaded.fingerprint === paidFor);
+  const needsNewPayment = GATED && loaded !== null && paidFor !== null && !paid;
   const [options, setOptions] = useState<ConvertOptions>(DEFAULT_OPTIONS);
   const [error, setError] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
@@ -82,8 +123,12 @@ export function ShpToDxfTool({ guide, notice }: ToolProps) {
     }
     setBusy(true);
     try {
-      const layers = readShapefiles(await unzip(file));
-      setLoaded({ fileName: file.name, layers });
+      const [layers, fingerprint] = await Promise.all([
+        unzip(file).then((entries) => readShapefiles(entries)),
+        fingerprintOf(file),
+      ]);
+      setLoaded({ fileName: file.name, layers, fingerprint });
+      if (paidArchives().includes(fingerprint)) setPaidFor(fingerprint);
       setOptions({ ...DEFAULT_OPTIONS, useZ: layers.some(({ data }) => data.hasZ) });
     } catch (cause) {
       setLoaded(null);
@@ -325,14 +370,19 @@ export function ShpToDxfTool({ guide, notice }: ToolProps) {
             )}
           </div>
         ) : (
-          <UnlockGate
-            config={unlock}
-            ready={Boolean(result)}
-            onUnlocked={() => {
-              setPaid(true);
-              void download();
-            }}
-          />
+          <>
+            {needsNewPayment && <p className={styles.notice}>{t('tool.newArchivePayment')}</p>}
+            <UnlockGate
+              config={unlock}
+              ready={Boolean(result)}
+              onUnlocked={() => {
+                if (!loaded) return;
+                setPaidFor(loaded.fingerprint);
+                rememberPaid(loaded.fingerprint);
+                void download();
+              }}
+            />
+          </>
         )}
         {guide}
       </aside>
