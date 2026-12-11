@@ -20,6 +20,14 @@
  * page asks which flow is live (`paymentMode`) rather than being rebuilt.
  */
 
+/**
+ * The one switch for charging. Off while the tax-authority (SRC) certificate for
+ * accepting electronic payments is being arranged: the converter is free and the
+ * payment step is not shown, but every part of it stays in place. Set to true
+ * (or set NEXT_PUBLIC_PAYMENT_REQUIRED=true on the host) to charge again.
+ */
+export const PAYMENT_ENABLED = false;
+
 export const PHONE_PREFIX = '+374';
 export const PHONE_DIGITS = 8;
 export const CODE_LENGTH = 6;
@@ -63,8 +71,8 @@ export type UnlockConfig = {
 export function unlockConfig(): UnlockConfig {
   const flag = process.env.NEXT_PUBLIC_PAYMENT_REQUIRED;
   return {
-    // `NEXT_PUBLIC_PAYMENT_REQUIRED=false` turns the tool free again.
-    required: flag ? flag === 'true' : true,
+    // The host's `NEXT_PUBLIC_PAYMENT_REQUIRED` wins over `PAYMENT_ENABLED`.
+    required: flag ? flag === 'true' : PAYMENT_ENABLED,
     endpoint: process.env.NEXT_PUBLIC_UNLOCK_ENDPOINT ?? DEFAULT_ENDPOINT,
     requestEndpoint: process.env.NEXT_PUBLIC_REQUEST_ENDPOINT ?? DEFAULT_REQUEST_ENDPOINT,
     price: process.env.NEXT_PUBLIC_UNLOCK_PRICE,
