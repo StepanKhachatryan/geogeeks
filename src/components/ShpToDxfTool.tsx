@@ -87,9 +87,11 @@ function crsName(wkt?: string): string | undefined {
 
 const LATIN_NAME = /^[\w\s().,+-]+$/;
 
-/** Off unless the deployment sets both the flag and the verification endpoint. */
+/** The payment step shows wherever a verification endpoint is configured. */
 const unlock = unlockConfig();
-const GATED = unlock.required && Boolean(unlock.endpoint);
+const GATED = Boolean(unlock.endpoint);
+/** Charging switched off: the payment step shows, but its first button delivers. */
+const FREE = !unlock.required;
 
 type ToolProps = {
   /** Sits in the right-hand column, under the payment block. */
@@ -104,7 +106,7 @@ export function ShpToDxfTool({ guide, notice }: ToolProps) {
   /** The archive the last payment covered. Any other archive needs its own. */
   const [paidFor, setPaidFor] = useState<string | null>(null);
   const paid = !GATED || (loaded !== null && loaded.fingerprint === paidFor);
-  const needsNewPayment = GATED && loaded !== null && paidFor !== null && !paid;
+  const needsNewPayment = GATED && !FREE && loaded !== null && paidFor !== null && !paid;
   const [options, setOptions] = useState<ConvertOptions>(DEFAULT_OPTIONS);
   const [error, setError] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
@@ -374,6 +376,7 @@ export function ShpToDxfTool({ guide, notice }: ToolProps) {
             {needsNewPayment && <p className={styles.notice}>{t('tool.newArchivePayment')}</p>}
             <UnlockGate
               config={unlock}
+              free={FREE}
               ready={Boolean(result)}
               onUnlocked={() => {
                 if (!loaded) return;

@@ -29,6 +29,11 @@ import styles from './UnlockGate.module.css';
 type Props = {
   config: UnlockConfig;
   /**
+   * Charging is switched off: the step looks as it will when charging, but the
+   * button that would open a bill unlocks at once, with no request sent.
+   */
+  free?: boolean;
+  /**
    * Whether an archive is loaded and converted. A code is single use, so it is
    * never asked for, and never spent, before there is something to spend it on.
    */
@@ -125,7 +130,7 @@ function returnedFromIdram(): 'success' | 'fail' | null {
   return value === 'success' || value === 'fail' ? value : null;
 }
 
-export function UnlockGate({ config, ready, onUnlocked }: Props) {
+export function UnlockGate({ config, free = false, ready, onUnlocked }: Props) {
   const { t, lang } = useLanguage();
   const idramReturn = useSyncExternalStore(noSubscription, returnedFromIdram, () => null);
   const [mode, setMode] = useState<PaymentMode | null>(null);
@@ -268,6 +273,10 @@ export function UnlockGate({ config, ready, onUnlocked }: Props) {
   };
 
   const sendRequest = async () => {
+    if (free && phoneReady && ready) {
+      onUnlocked();
+      return;
+    }
     if (!endpoint || !phoneReady || sending || !ready) return;
     setSending(true);
     setMessage(null);

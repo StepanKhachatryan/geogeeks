@@ -22,9 +22,11 @@
 
 /**
  * The one switch for charging. Off while the tax-authority (SRC) certificate for
- * accepting electronic payments is being arranged: the converter is free and the
- * payment step is not shown, but every part of it stays in place. Set to true
- * (or set NEXT_PUBLIC_PAYMENT_REQUIRED=true on the host) to charge again.
+ * accepting electronic payments is being arranged: the payment step still shows
+ * as it will when charging, but the button that would open a bill hands over the
+ * converted files instead, and nothing reaches the backend. Every part of the
+ * flow stays in place. Set to true (or NEXT_PUBLIC_PAYMENT_REQUIRED=true on the
+ * host) to charge again.
  */
 export const PAYMENT_ENABLED = false;
 
