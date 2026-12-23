@@ -60,7 +60,6 @@ export function ContactView() {
 
           <div data-reveal className={styles.follow}>
             <h2 className={styles.followTitle}>{t('contact.followTitle')}</h2>
-            <p className={styles.followText}>{t('contact.followText')}</p>
             <FloatingSocials />
           </div>
         </div>

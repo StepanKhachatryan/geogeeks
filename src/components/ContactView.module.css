@@ -72,8 +72,6 @@
   background: var(--gg-surface);
   padding: clamp(26px, 3vw, 44px);
   border-radius: 20px;
-  border: 1px solid var(--gg-border);
-  box-shadow: 0 10px 34px rgba(22, 48, 44, 0.05);
   color: var(--gg-ink);
   display: flex;
   flex-direction: column;
@@ -83,11 +81,6 @@
 .followTitle {
   font-size: 24px;
   font-weight: 700;
-  margin: 0 0 10px;
+  margin: 0 0 18px;
 }
 
-.followText {
-  margin: 0 0 26px;
-  font-size: 15px;
-  color: var(--gg-warm-grey);
-}
