@@ -89,34 +89,3 @@
   font-size: 15px;
   color: rgba(255, 255, 255, 0.72);
 }
-
-.followLinks {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.followLink {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 20px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  font-weight: 700;
-  font-size: 15px;
-  transition:
-    background 0.3s ease,
-    transform 0.3s var(--gg-ease);
-}
-
-.followLink:hover {
-  background: var(--gg-teal);
-  transform: translateX(6px);
-  color: #fff;
-}
-
-.arrow {
-  color: var(--gg-yellow);
-}

@@ -1,0 +1,67 @@
+.field {
+  position: relative;
+  height: clamp(200px, 22vw, 250px);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(12, 132, 149, 0.28), transparent 55%),
+    radial-gradient(circle at 80% 75%, rgba(217, 181, 31, 0.14), transparent 50%),
+    rgba(255, 255, 255, 0.04);
+  overflow: hidden;
+}
+
+.item {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  will-change: transform;
+}
+
+.bubble {
+  width: clamp(58px, 6vw, 74px);
+  height: clamp(58px, 6vw, 74px);
+  border-radius: 50%;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  transition:
+    transform 0.35s var(--gg-ease),
+    box-shadow 0.35s ease;
+}
+
+.bubble svg {
+  width: 52%;
+  height: 52%;
+}
+
+.name {
+  font-size: 13px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.82);
+  transition: color 0.3s ease;
+}
+
+.item:hover .bubble,
+.item:focus-visible .bubble {
+  transform: scale(1.12);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.36);
+}
+
+.item:hover .name,
+.item:focus-visible .name {
+  color: var(--gg-yellow);
+}
+
+.item:focus-visible {
+  outline: none;
+}
+
+.item:focus-visible .bubble {
+  outline: 3px solid var(--gg-yellow);
+  outline-offset: 3px;
+}

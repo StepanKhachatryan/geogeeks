@@ -1,13 +1,8 @@
 'use client';
 
 import { useLanguage } from '@/i18n/LanguageProvider';
+import { FloatingSocials } from './FloatingSocials';
 import styles from './ContactView.module.css';
-
-const socials = [
-  { label: 'Facebook', href: 'https://www.facebook.com/GeoGeeksLLC' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/company/73023299/' },
-  { label: 'Instagram', href: 'https://www.instagram.com/geogeeksllc/' },
-];
 
 export function ContactView() {
   const { t } = useLanguage();
@@ -66,20 +61,7 @@ export function ContactView() {
           <div data-reveal className={styles.follow}>
             <h2 className={styles.followTitle}>{t('contact.followTitle')}</h2>
             <p className={styles.followText}>{t('contact.followText')}</p>
-            <div className={styles.followLinks}>
-              {socials.map((social) => (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={styles.followLink}
-                >
-                  <span>{social.label}</span>
-                  <span className={styles.arrow}>→</span>
-                </a>
-              ))}
-            </div>
+            <FloatingSocials />
           </div>
         </div>
       </div>
