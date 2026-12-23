@@ -1,12 +1,8 @@
 .field {
   position: relative;
   height: clamp(200px, 22vw, 250px);
-  border-radius: 16px;
-  background:
-    radial-gradient(circle at 20% 30%, rgba(12, 132, 149, 0.28), transparent 55%),
-    radial-gradient(circle at 80% 75%, rgba(217, 181, 31, 0.14), transparent 50%),
-    rgba(255, 255, 255, 0.04);
-  overflow: hidden;
+  /* No panel of its own: the icons float straight on the card. Visible
+     overflow keeps a drifting icon's shadow from being clipped. */
 }
 
 .item {
