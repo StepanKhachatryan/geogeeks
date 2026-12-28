@@ -6,6 +6,7 @@ import styles from './HomeVideo.module.css';
 
 /** The "About us" film, hosted on YouTube so the repository stays light. */
 const VIDEO_ID = '0DsxzPw-9k8';
+const STILL = `url('https://i.ytimg.com/vi/${VIDEO_ID}/maxresdefault.jpg'), url('https://i.ytimg.com/vi/${VIDEO_ID}/hqdefault.jpg')`;
 
 /** The parts of the YouTube IFrame API this component uses. */
 type YTPlayer = {
@@ -27,7 +28,7 @@ type YTNamespace = {
       playerVars: Record<string, string | number>;
       events: {
         onReady: () => void;
-        onStateChange: (event: { data: number }) => void;
+        onStateChange?: (event: { data: number }) => void;
       };
     },
   ) => YTPlayer;
@@ -37,6 +38,10 @@ type YTWindow = Window & { YT?: YTNamespace; onYouTubeIframeAPIReady?: () => voi
 const PLAYING = 1;
 /** YouTube shows the title over the first seconds of play; the still covers it. */
 const REVEAL_AFTER_MS = 3200;
+/** Height of the sticky nav bar, taken off the screen height (see the CSS). */
+const NAV_PX = 73;
+/** The ambient copy is only worth a second stream on desktop-sized screens. */
+const AMBIENT_MIN_WIDTH = 900;
 
 let apiPromise: Promise<YTNamespace> | null = null;
 function loadApi(): Promise<YTNamespace> {
@@ -58,50 +63,66 @@ function loadApi(): Promise<YTNamespace> {
   return apiPromise;
 }
 
+const playerVars = (autoplay: boolean) => ({
+  autoplay: autoplay ? 1 : 0,
+  mute: 1,
+  controls: 0,
+  disablekb: 1,
+  fs: 0,
+  rel: 0,
+  iv_load_policy: 3,
+  modestbranding: 1,
+  playsinline: 1,
+  cc_load_policy: 0,
+});
+
+/** Whether the film is narrower than the screen, leaving bands at its sides. */
+const hasSideBands = () =>
+  window.innerWidth >= AMBIENT_MIN_WIDTH &&
+  window.innerWidth > ((window.innerHeight - NAV_PX) * 16) / 9 + 8;
+
 /**
- * Full-width, edge-to-edge film at the top of the home page. It plays muted on
- * a loop with no player controls: the frame takes no pointer events, a still
- * covers the YouTube title shown at the start, and the loop seeks back just
- * before the end so the end screen never appears. A single corner button turns
- * the sound on and off. Visitors who ask for less motion get the still and
- * start the film themselves with the same button.
+ * Full-width film at the top of the home page, always 16:9 and never taller
+ * than the screen below the nav. It plays muted on a loop with no player
+ * controls: the frame takes no pointer events, a still covers the YouTube
+ * title shown at the start, and the loop seeks back just before the end so the
+ * end screen never appears. Where the screen is wider than the film, a muted,
+ * blurred copy fills the side bands with the colours of the current scene (the
+ * "ambient mode" idea); it is kept roughly in step with the main film. A
+ * corner button turns the sound on and off. Visitors who ask for less motion
+ * get the still and start the film themselves with the same button.
  */
 export function HomeVideo() {
   const { t } = useLanguage();
-  const boxRef = useRef<HTMLDivElement>(null);
+  const bandRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
+  const ambientMountRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [muted, setMuted] = useState(true);
   const [started, setStarted] = useState(false);
 
   useEffect(() => {
-    const box = boxRef.current;
+    const band = bandRef.current;
     const mount = mountRef.current;
-    if (!box || !mount) return;
+    const ambientMount = ambientMountRef.current;
+    if (!band || !mount || !ambientMount) return;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let cancelled = false;
     let loopTimer = 0;
+    let syncTimer = 0;
     let revealTimer = 0;
     let observer: IntersectionObserver | null = null;
+    let ambient: YTPlayer | null = null;
+    let ambientReady = false;
+    let visible = true;
 
     void loadApi().then((YT) => {
       if (cancelled) return;
       const player = new YT.Player(mount, {
         host: 'https://www.youtube-nocookie.com',
         videoId: VIDEO_ID,
-        playerVars: {
-          autoplay: still ? 0 : 1,
-          mute: 1,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          rel: 0,
-          iv_load_policy: 3,
-          modestbranding: 1,
-          playsinline: 1,
-          cc_load_policy: 0,
-        },
+        playerVars: playerVars(!still),
         events: {
           onReady: () => {
             playerRef.current = player;
@@ -110,10 +131,19 @@ export function HomeVideo() {
             setStarted(true);
             player.playVideo();
             observer = new IntersectionObserver(
-              ([entry]) => (entry.isIntersecting ? player.playVideo() : player.pauseVideo()),
+              ([entry]) => {
+                visible = entry.isIntersecting;
+                if (visible) {
+                  player.playVideo();
+                  if (ambientReady) ambient?.playVideo();
+                } else {
+                  player.pauseVideo();
+                  if (ambientReady) ambient?.pauseVideo();
+                }
+              },
               { threshold: 0.15 },
             );
-            observer.observe(box);
+            observer.observe(band);
           },
           onStateChange: ({ data }) => {
             if (data !== PLAYING) return;
@@ -122,8 +152,32 @@ export function HomeVideo() {
             window.clearInterval(loopTimer);
             loopTimer = window.setInterval(() => {
               const duration = player.getDuration();
-              if (duration > 1 && player.getCurrentTime() > duration - 0.6) player.seekTo(0, true);
+              if (duration > 1 && player.getCurrentTime() > duration - 0.6) {
+                player.seekTo(0, true);
+                if (ambientReady) ambient?.seekTo(0, true);
+              }
             }, 200);
+          },
+        },
+      });
+
+      // The second stream starts only on screens that actually show side bands.
+      if (still || !hasSideBands()) return;
+      ambient = new YT.Player(ambientMount, {
+        host: 'https://www.youtube-nocookie.com',
+        videoId: VIDEO_ID,
+        playerVars: playerVars(true),
+        events: {
+          onReady: () => {
+            if (cancelled || !ambient) return;
+            ambientReady = true;
+            ambient.mute();
+            if (visible) ambient.playVideo();
+            syncTimer = window.setInterval(() => {
+              if (!ambient || !playerRef.current) return;
+              const main = playerRef.current.getCurrentTime();
+              if (Math.abs(ambient.getCurrentTime() - main) > 0.8) ambient.seekTo(main, true);
+            }, 4000);
           },
         },
       });
@@ -133,9 +187,11 @@ export function HomeVideo() {
       cancelled = true;
       observer?.disconnect();
       window.clearInterval(loopTimer);
+      window.clearInterval(syncTimer);
       window.clearTimeout(revealTimer);
       playerRef.current?.destroy();
       playerRef.current = null;
+      ambient?.destroy();
     };
   }, []);
 
@@ -152,42 +208,48 @@ export function HomeVideo() {
   };
 
   return (
-    <div ref={boxRef} className={styles.frame}>
-      <div className={styles.player} aria-hidden="true">
-        <div ref={mountRef} />
+    <div ref={bandRef} className={styles.band}>
+      <div className={styles.ambient} aria-hidden="true">
+        <div className={styles.ambientStill} style={{ backgroundImage: STILL }} />
+        <div className={styles.ambientPlayer}>
+          <div ref={ambientMountRef} />
+        </div>
       </div>
-      <div
-        className={`${styles.still} ${revealed ? styles.stillGone : ''}`}
-        style={{
-          backgroundImage: `url('https://i.ytimg.com/vi/${VIDEO_ID}/maxresdefault.jpg'), url('https://i.ytimg.com/vi/${VIDEO_ID}/hqdefault.jpg')`,
-        }}
-        aria-hidden="true"
-      />
-      <button
-        type="button"
-        className={styles.sound}
-        onClick={toggleSound}
-        aria-label={t(muted ? 'home.videoUnmute' : 'home.videoMute')}
-        title={t(muted ? 'home.videoUnmute' : 'home.videoMute')}
-      >
-        {muted ? (
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
-            <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        ) : (
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
-            <path
-              d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-          </svg>
-        )}
-      </button>
+      <div className={styles.frame}>
+        <div className={styles.player} aria-hidden="true">
+          <div ref={mountRef} />
+        </div>
+        <div
+          className={`${styles.still} ${revealed ? styles.stillGone : ''}`}
+          style={{ backgroundImage: STILL }}
+          aria-hidden="true"
+        />
+        <button
+          type="button"
+          className={styles.sound}
+          onClick={toggleSound}
+          aria-label={t(muted ? 'home.videoUnmute' : 'home.videoMute')}
+          title={t(muted ? 'home.videoUnmute' : 'home.videoMute')}
+        >
+          {muted ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+              <path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+              <path
+                d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
+          )}
+        </button>
+      </div>
     </div>
   );
 }
