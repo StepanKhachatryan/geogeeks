@@ -1,7 +1,12 @@
-/* Edge to edge: no radius, no shadow, the height follows the 16:9 width. */
+/* Edge to edge with no radius or shadow, always 16:9. On screens wider than
+   16:9 (once the 73 px nav bar is taken off the height) the full-width film
+   would run below the fold, so the width is capped to what fits the height:
+   the whole film shows without scrolling and its proportions never change. */
 .frame {
   position: relative;
-  width: 100%;
+  width: min(100%, calc((100vh - 73px) * 16 / 9));
+  width: min(100%, calc((100svh - 73px) * 16 / 9));
+  margin: 0 auto;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   background: #0f1f1c;
