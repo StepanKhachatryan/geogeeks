@@ -1,0 +1,76 @@
+/* Edge to edge: no radius, no shadow, the height follows the 16:9 width. */
+.frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #0f1f1c;
+}
+
+/* The player is drawn a little larger than the frame and centred, so YouTube's
+   top and bottom overlay strips fall outside the visible area. It takes no
+   pointer events: nothing in it can be hovered, paused or clicked. */
+.player {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 120%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.player > div,
+.player iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.still {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  transition: opacity 0.9s ease;
+}
+
+.stillGone {
+  opacity: 0;
+}
+
+.sound {
+  position: absolute;
+  right: clamp(12px, 2vw, 28px);
+  bottom: clamp(12px, 2vw, 28px);
+  width: clamp(40px, 3.4vw, 52px);
+  height: clamp(40px, 3.4vw, 52px);
+  border: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  background: rgba(15, 31, 28, 0.55);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  transition:
+    background 0.3s ease,
+    transform 0.3s var(--gg-ease);
+}
+
+.sound:hover,
+.sound:focus-visible {
+  background: var(--gg-teal);
+  transform: scale(1.06);
+}
+
+.sound:focus-visible {
+  outline: 3px solid var(--gg-yellow);
+  outline-offset: 3px;
+}
+
+.sound svg {
+  width: 52%;
+  height: 52%;
+}

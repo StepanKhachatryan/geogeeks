@@ -18,5 +18,4 @@ export const color = {
 
 export const motion = {
   ease: 'cubic-bezier(.2,.7,.2,1)',
-  heroInterval: 7000,
 } as const;
