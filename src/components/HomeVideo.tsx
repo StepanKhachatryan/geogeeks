@@ -36,8 +36,12 @@ type YTNamespace = {
 type YTWindow = Window & { YT?: YTNamespace; onYouTubeIframeAPIReady?: () => void };
 
 const PLAYING = 1;
-/** YouTube shows the title over the first seconds of play; the still covers it. */
-const REVEAL_AFTER_MS = 3200;
+/**
+ * The still comes off as soon as the film is actually moving. YouTube's title
+ * strip is kept out of view by the player's overscan (see the CSS), so there
+ * is nothing to wait for beyond the first decoded frames.
+ */
+const REVEAL_AFTER_MS = 250;
 /** Height of the sticky nav bar, taken off the screen height (see the CSS). */
 const NAV_PX = 73;
 /** The ambient copy is only worth a second stream on desktop-sized screens. */
@@ -119,6 +123,29 @@ export function HomeVideo() {
 
     void loadApi().then((YT) => {
       if (cancelled) return;
+      // The ambient copy waits until the main film plays, so the two never
+      // compete for bandwidth at the start, and only loads where side bands show.
+      const startAmbient = () => {
+        if (ambient || still || !hasSideBands()) return;
+        ambient = new YT.Player(ambientMount, {
+          host: 'https://www.youtube-nocookie.com',
+          videoId: VIDEO_ID,
+          playerVars: playerVars(true),
+          events: {
+            onReady: () => {
+              if (cancelled || !ambient) return;
+              ambientReady = true;
+              ambient.mute();
+              if (visible) ambient.playVideo();
+              syncTimer = window.setInterval(() => {
+                if (!ambient || !playerRef.current) return;
+                const main = playerRef.current.getCurrentTime();
+                if (Math.abs(ambient.getCurrentTime() - main) > 0.8) ambient.seekTo(main, true);
+              }, 4000);
+            },
+          },
+        });
+      };
       const player = new YT.Player(mount, {
         host: 'https://www.youtube-nocookie.com',
         videoId: VIDEO_ID,
@@ -149,6 +176,7 @@ export function HomeVideo() {
             if (data !== PLAYING) return;
             window.clearTimeout(revealTimer);
             revealTimer = window.setTimeout(() => setRevealed(true), REVEAL_AFTER_MS);
+            startAmbient();
             window.clearInterval(loopTimer);
             loopTimer = window.setInterval(() => {
               const duration = player.getDuration();
@@ -161,26 +189,6 @@ export function HomeVideo() {
         },
       });
 
-      // The second stream starts only on screens that actually show side bands.
-      if (still || !hasSideBands()) return;
-      ambient = new YT.Player(ambientMount, {
-        host: 'https://www.youtube-nocookie.com',
-        videoId: VIDEO_ID,
-        playerVars: playerVars(true),
-        events: {
-          onReady: () => {
-            if (cancelled || !ambient) return;
-            ambientReady = true;
-            ambient.mute();
-            if (visible) ambient.playVideo();
-            syncTimer = window.setInterval(() => {
-              if (!ambient || !playerRef.current) return;
-              const main = playerRef.current.getCurrentTime();
-              if (Math.abs(ambient.getCurrentTime() - main) > 0.8) ambient.seekTo(main, true);
-            }, 4000);
-          },
-        },
-      });
     });
 
     return () => {
@@ -209,6 +217,10 @@ export function HomeVideo() {
 
   return (
     <div ref={bandRef} className={styles.band}>
+      {/* Warm the connections the player needs before its script asks for them. */}
+      <link rel="preconnect" href="https://www.youtube-nocookie.com" />
+      <link rel="preconnect" href="https://www.youtube.com" />
+      <link rel="preconnect" href="https://i.ytimg.com" />
       <div className={styles.ambient} aria-hidden="true">
         <div className={styles.ambientStill} style={{ backgroundImage: STILL }} />
         <div className={styles.ambientPlayer}>
