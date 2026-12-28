@@ -33,10 +33,10 @@ export function SectorView({ sector }: { sector: Sector }) {
                   className={styles.image}
                   style={{ backgroundImage: `url('${project.card}')` }}
                   role="img"
-                  aria-label={project.title}
+                  aria-label={pick(project.title, project.titleEn)}
                 />
                 <span className={styles.caption}>
-                  <span className={styles.title}>{project.title}</span>
+                  <span className={styles.title}>{pick(project.title, project.titleEn)}</span>
                 </span>
               </Link>
             ))}

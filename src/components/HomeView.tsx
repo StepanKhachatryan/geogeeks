@@ -9,7 +9,7 @@ import styles from './HomeView.module.css';
 const latest = latestProjects();
 
 export function HomeView() {
-  const { t } = useLanguage();
+  const { t, pick } = useLanguage();
 
   return (
     <>
@@ -34,13 +34,13 @@ export function HomeView() {
                     className={styles.cardImage}
                     style={{ backgroundImage: `url('${project.card}')` }}
                     role="img"
-                    aria-label={project.title}
+                    aria-label={pick(project.title, project.titleEn)}
                   />
                     <span className={styles.year}>{project.year}</span>
                   </div>
                   <div className={styles.cardBody}>
-                    <h3 className={styles.cardTitle}>{project.title}</h3>
-                    <p className={styles.cardClient}>{project.client}</p>
+                    <h3 className={styles.cardTitle}>{pick(project.title, project.titleEn)}</h3>
+                    <p className={styles.cardClient}>{pick(project.client, project.clientEn)}</p>
                     <span className={styles.cardCta}>{t('home.openProject')}</span>
                   </div>
                 </Link>

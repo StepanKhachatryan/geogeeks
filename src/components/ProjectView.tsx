@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import type { Project, Sector } from '@/data/projects';
+import { durationEn, techEn, type Project, type Sector } from '@/data/projects';
 import { useLanguage } from '@/i18n/LanguageProvider';
 import styles from './ProjectView.module.css';
 
@@ -24,13 +24,13 @@ export function ProjectView({ sector, project }: { sector: Sector; project: Proj
             className={styles.image}
             style={{ backgroundImage: `url('${project.img}')` }}
             role="img"
-            aria-label={project.title}
+            aria-label={pick(project.title, project.titleEn)}
           />
           <div data-reveal>
-            <h1 className={styles.title}>{project.title}</h1>
+            <h1 className={styles.title}>{pick(project.title, project.titleEn)}</h1>
             <div className={styles.client}>
               {t('project.client')}
-              {project.client}
+              {pick(project.client, project.clientEn)}
               {project.site && (
                 <>
                   {' · '}
@@ -52,14 +52,14 @@ export function ProjectView({ sector, project }: { sector: Sector; project: Proj
               </div>
               <div>
                 <span className={styles.metaLabel}>{t('project.duration')}</span>
-                <p className={styles.metaValue}>{project.duration}</p>
+                <p className={styles.metaValue}>{pick(project.duration, durationEn(project.duration))}</p>
               </div>
             </div>
-            <p className={styles.desc}>{project.desc}</p>
+            <p className={styles.desc}>{pick(project.desc, project.descEn)}</p>
             <div className={styles.tech}>
               {project.tech.map((name) => (
                 <span key={name} className={styles.tag}>
-                  {name}
+                  {pick(name, techEn(name))}
                 </span>
               ))}
             </div>
