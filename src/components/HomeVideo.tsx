@@ -77,15 +77,13 @@ const playerVars = (autoplay: boolean) => ({
 });
 
 /**
- * Full-width film at the top of the home page, always 16:9 and never taller
- * than the screen below the nav. It plays muted on a loop with no player
- * controls: the frame takes no pointer events, a still covers the YouTube
- * title shown at the start, and the loop seeks back just before the end so the
- * end screen never appears. Where the screen is wider than the film, its still,
- * blurred, fills the side bands. (A second, blurred copy of the film used to
- * play there; it halved the bandwidth and made the main film stutter.) A
- * corner button turns the sound on and off. Visitors who ask for less motion
- * get the still and start the film themselves with the same button.
+ * Film covering the whole screen below the nav at the top of the home page
+ * (see the CSS). It plays muted on a loop with no player controls: the frame
+ * takes no pointer events, a still covers the YouTube title shown at the
+ * start, and the loop seeks back just before the end so the end screen never
+ * appears. A corner button turns the sound on and off. Visitors who ask for
+ * less motion get the still and start the film themselves with the same
+ * button.
  */
 export function HomeVideo() {
   const { t } = useLanguage();
@@ -168,9 +166,6 @@ export function HomeVideo() {
       <link rel="preconnect" href="https://www.youtube-nocookie.com" />
       <link rel="preconnect" href="https://www.youtube.com" />
       <link rel="preconnect" href="https://i.ytimg.com" />
-      <div className={styles.ambient} aria-hidden="true">
-        <div className={styles.ambientStill} style={{ backgroundImage: STILL }} />
-      </div>
       <div className={styles.frame}>
         <div className={styles.player} aria-hidden="true">
           <div ref={mountRef} />
