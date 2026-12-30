@@ -5,7 +5,7 @@ import { useLanguage } from '@/i18n/LanguageProvider';
 import styles from './HomeVideo.module.css';
 
 /** The "About us" film, hosted on YouTube so the repository stays light. */
-const VIDEO_ID = '0DsxzPw-9k8';
+const VIDEO_ID = 'febo4_gAkm8';
 const STILL = `url('https://i.ytimg.com/vi/${VIDEO_ID}/maxresdefault.jpg'), url('https://i.ytimg.com/vi/${VIDEO_ID}/hqdefault.jpg')`;
 
 /** The parts of the YouTube IFrame API this component uses. */
