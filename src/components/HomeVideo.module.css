@@ -9,8 +9,9 @@
   background: #0f1f1c;
 }
 
-/* Ambient fill for the side bands: a blurred copy of the film (or its still,
-   until that copy plays) stretched to cover the band. */
+/* Ambient fill for the side bands: the film's still, blurred and stretched to
+   cover the band. A still is blurred once; a playing copy would be blurred on
+   every frame and download the film a second time. */
 .ambient {
   position: absolute;
   inset: -60px;
@@ -23,22 +24,6 @@
   inset: 0;
   background-size: cover;
   background-position: center;
-}
-
-.ambientPlayer {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  transform: translate(-50%, -50%);
-}
-
-.ambientPlayer > div,
-.ambientPlayer iframe {
-  width: 100%;
-  height: 100%;
-  border: 0;
 }
 
 /* The film itself: always 16:9, centred, never wider than the band. */
