@@ -1,9 +1,13 @@
 /* Edge to edge, left to right, with no radius or shadow; the height follows
-   the width so the film is always whole and 16:9. */
+   the width at the film's own shape. The film is wider than 16:9: about
+   2.18:1, measured from a screenshot of the live page (the band showed 98 px
+   of YouTube's black bars above and below a 1905 px wide film). */
 .band {
+  --film-ar: 2.177;
+  container-type: inline-size;
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--film-ar);
   overflow: hidden;
   background: #0f1f1c;
 }
@@ -14,17 +18,19 @@
   overflow: hidden;
 }
 
-/* The player is the film's full-width size, plus 90 px at each end. The film
-   inside it keeps that 16:9 size (YouTube letterboxes the extra height), so only
-   YouTube's own top and bottom overlay strips, which have a fixed pixel height
-   on every screen, fall outside the visible area. It takes no pointer events:
-   nothing in it can be hovered, paused or clicked. */
+/* YouTube fits the film to the player's width and letterboxes the rest, so
+   the player is as wide as the band (2% wider, so a small error in the
+   measured shape can never show a black line) and as tall as a 16:9 frame
+   plus 90 px at each end. The film then fills the band exactly, while
+   YouTube's black bars and its top and bottom overlay strips, which have a
+   fixed pixel height on every screen, all fall outside the visible area. It
+   takes no pointer events: nothing in it can be hovered, paused or clicked. */
 .player {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 100%;
-  height: calc(100% + 180px);
+  width: 102cqw;
+  height: calc(102cqw * 9 / 16 + 180px);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
