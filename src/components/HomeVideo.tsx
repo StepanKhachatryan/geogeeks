@@ -17,6 +17,7 @@ type YTPlayer = {
   seekTo(seconds: number, allowSeekAhead: boolean): void;
   getCurrentTime(): number;
   getDuration(): number;
+  getPlayerState(): number;
   destroy(): void;
 };
 type YTNamespace = {
@@ -36,12 +37,14 @@ type YTNamespace = {
 type YTWindow = Window & { YT?: YTNamespace; onYouTubeIframeAPIReady?: () => void };
 
 const PLAYING = 1;
+const PAUSED = 2;
 /**
- * The still comes off as soon as the film is actually moving. YouTube's title
- * strip is kept out of view by the player's overscan (see the CSS), so there
- * is nothing to wait for beyond the first decoded frames.
+ * YouTube flashes a round play/pause icon in the middle of the player for
+ * about half a second whenever playback starts or resumes; its title strip is
+ * kept out of view by the overscan (see the CSS). The still stays on until
+ * that icon has faded.
  */
-const REVEAL_AFTER_MS = 250;
+const REVEAL_AFTER_MS = 900;
 
 let apiPromise: Promise<YTNamespace> | null = null;
 function loadApi(): Promise<YTNamespace> {
@@ -115,14 +118,27 @@ export function HomeVideo() {
             player.mute();
             if (still) return;
             setStarted(true);
-            player.playVideo();
+            // Autoplay usually has it running already; asking again would only
+            // make YouTube flash its icon a second time.
+            if (player.getPlayerState() !== PLAYING) player.playVideo();
             observer = new IntersectionObserver(
-              ([entry]) => (entry.isIntersecting ? player.playVideo() : player.pauseVideo()),
+              ([entry]) => {
+                const playing = player.getPlayerState() === PLAYING;
+                if (entry.isIntersecting && !playing) player.playVideo();
+                if (!entry.isIntersecting && playing) player.pauseVideo();
+              },
               { threshold: 0.15 },
             );
             observer.observe(band);
           },
           onStateChange: ({ data }) => {
+            // Paused off screen: cover it again, so the icon YouTube flashes on
+            // resuming is hidden too.
+            if (data === PAUSED) {
+              window.clearTimeout(revealTimer);
+              setRevealed(false);
+              return;
+            }
             if (data !== PLAYING) return;
             window.clearTimeout(revealTimer);
             revealTimer = window.setTimeout(() => setRevealed(true), REVEAL_AFTER_MS);
