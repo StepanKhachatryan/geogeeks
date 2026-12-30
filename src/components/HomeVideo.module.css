@@ -1,30 +1,11 @@
-/* The film covers the whole screen below the 73 px nav bar, edge to edge,
-   like a background video with object-fit: cover: it keeps its 16:9 shape and
-   is scaled up until both width and height are filled, so only the parts that
-   overhang the screen are cut off, never stretched. */
+/* Edge to edge, left to right, with no radius or shadow; the height follows
+   the width so the film is always whole and 16:9. */
 .band {
-  --band-h: calc(100vh - 73px);
-  --film-w: max(100vw, calc(var(--band-h) * 16 / 9));
   position: relative;
   width: 100%;
-  height: var(--band-h);
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   background: #0f1f1c;
-}
-
-@supports (height: 100svh) {
-  .band {
-    --band-h: calc(100svh - 73px);
-  }
-}
-
-/* On portrait screens covering the full height would cut away most of a
-   landscape film, so there it shows whole, full width, at 16:9. */
-@media (max-aspect-ratio: 1/1) {
-  .band {
-    --band-h: 56.25vw;
-    --film-w: 100vw;
-  }
 }
 
 .frame {
@@ -33,8 +14,8 @@
   overflow: hidden;
 }
 
-/* The player is the film's cover size, plus 90 px at each end. The film inside
-   it keeps that 16:9 size (YouTube letterboxes the extra height), so only
+/* The player is the film's full-width size, plus 90 px at each end. The film
+   inside it keeps that 16:9 size (YouTube letterboxes the extra height), so only
    YouTube's own top and bottom overlay strips, which have a fixed pixel height
    on every screen, fall outside the visible area. It takes no pointer events:
    nothing in it can be hovered, paused or clicked. */
@@ -42,8 +23,8 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: var(--film-w);
-  height: calc(var(--film-w) * 9 / 16 + 180px);
+  width: 100%;
+  height: calc(100% + 180px);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }

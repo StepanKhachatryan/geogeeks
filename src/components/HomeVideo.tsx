@@ -77,8 +77,7 @@ const playerVars = (autoplay: boolean) => ({
 });
 
 /**
- * Film covering the whole screen below the nav at the top of the home page
- * (see the CSS). It plays muted on a loop with no player controls: the frame
+ * Edge-to-edge, full-width 16:9 film at the top of the home page. It plays muted on a loop with no player controls: the frame
  * takes no pointer events, a still covers the YouTube title shown at the
  * start, and the loop seeks back just before the end so the end screen never
  * appears. A corner button turns the sound on and off. Visitors who ask for
